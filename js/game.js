@@ -1,6 +1,6 @@
 /**
  * Jeopardy Kids - Game Engine
- * Core game logic: board generation, clue flow, scoring, Daily Double, and final screen.
+ * Core game logic: profiles, board generation, clue flow, scoring, Daily Double, final screen.
  * Optimized for Samsung TV Tizen 6 performance.
  */
 
@@ -9,7 +9,7 @@ var Game = (function () {
     var score = 0;
     var answered = 0;
     var totalClues = 0;
-    var boardState = [];       // [cat][row] = { clue, answered, dailyDouble }
+    var boardState = [];
     var currentClue = null;
     var currentCatIdx = -1;
     var currentRowIdx = -1;
@@ -20,16 +20,18 @@ var Game = (function () {
     var dailyDoubleRow = -1;
     var isDailyDoubleActive = false;
     var BOARD_COLS = 5;
-    var gameCategories = [];   // 5 randomly selected from CATEGORIES pool each game
+    var gameCategories = [];
+    var chosenAvatar = "";
 
-    // --- DOM Cache (populated once) ---
+    // --- DOM Cache ---
     var screens = {};
     var dom = {};
-
-    // Reusable element for HTML escaping
     var escapeDiv = null;
 
     function cacheDom() {
+        screens.profiles = document.getElementById("screen-profiles");
+        screens.avatar = document.getElementById("screen-avatar");
+        screens.name = document.getElementById("screen-name");
         screens.title = document.getElementById("screen-title");
         screens.howto = document.getElementById("screen-howto");
         screens.board = document.getElementById("screen-board");
@@ -37,6 +39,12 @@ var Game = (function () {
         screens.result = document.getElementById("screen-result");
         screens.final = document.getElementById("screen-final");
 
+        dom.profilesGrid = document.getElementById("profiles-grid");
+        dom.avatarGrid = document.getElementById("avatar-grid");
+        dom.nameGrid = document.getElementById("name-grid");
+        dom.chosenAvatar = document.getElementById("chosen-avatar");
+        dom.titlePlayer = document.getElementById("title-player");
+        dom.boardAvatar = document.getElementById("board-avatar");
         dom.board = document.getElementById("game-board");
         dom.scoreDisplay = document.getElementById("score-display");
         dom.progressDisplay = document.getElementById("progress-display");
@@ -53,6 +61,7 @@ var Game = (function () {
         dom.finalTitle = document.getElementById("final-title");
         dom.finalStars = document.getElementById("final-stars");
         dom.finalScore = document.getElementById("final-score");
+        dom.finalStats = document.getElementById("final-stats");
         dom.finalMessage = document.getElementById("final-message");
 
         escapeDiv = document.createElement("div");
@@ -68,7 +77,7 @@ var Game = (function () {
         }
     }
 
-    // --- Shuffle helper ---
+    // --- Shuffle ---
     function shuffle(arr) {
         var a = arr.slice();
         for (var i = a.length - 1; i > 0; i--) {
@@ -80,22 +89,172 @@ var Game = (function () {
         return a;
     }
 
-    // --- Build Board ---
+    // ========================================================
+    //  PROFILE SCREENS
+    // ========================================================
+
+    function setupProfileSelectNav() {
+        renderProfilesGrid();
+        showScreen("profiles");
+        var cols = 3;
+        Navigation.setScreen("screen-profiles", cols, function (el) {
+            SoundManager.init();
+            var pid = el.getAttribute("data-profile-id");
+            if (pid === "new") {
+                setupAvatarPickNav();
+            } else {
+                Profiles.setActive(pid);
+                setupTitleNav();
+            }
+        }, function () {
+            exitApp();
+        });
+    }
+
+    function renderProfilesGrid() {
+        var profiles = Profiles.getAll();
+        var html = "";
+
+        for (var i = 0; i < profiles.length; i++) {
+            var p = profiles[i];
+            html += '<div class="profile-card focusable" data-profile-id="' + escapeAttr(p.id) + '">' +
+                '<span class="profile-avatar">' + p.avatar + '</span>' +
+                '<span class="profile-name">' + escapeHtml(p.name) + '</span>' +
+                '<span class="profile-stats">' + p.totalStars + ' \u2B50  \u00B7  ' + p.gamesPlayed + ' games</span>' +
+                '</div>';
+        }
+
+        if (!Profiles.isFull()) {
+            html += '<div class="profile-card new-player focusable" data-profile-id="new">' +
+                '<span class="profile-avatar">+</span>' +
+                '<span class="profile-name">New Player</span>' +
+                '<span class="profile-stats"></span>' +
+                '</div>';
+        }
+
+        dom.profilesGrid.innerHTML = html;
+    }
+
+    // --- Avatar Pick ---
+    function setupAvatarPickNav() {
+        renderAvatarGrid();
+        showScreen("avatar");
+        Navigation.setScreen("screen-avatar", 4, function (el) {
+            chosenAvatar = el.getAttribute("data-avatar");
+            setupNamePickNav();
+        }, function () {
+            setupProfileSelectNav();
+        });
+    }
+
+    function renderAvatarGrid() {
+        var avatars = Profiles.AVATARS;
+        var html = "";
+        for (var i = 0; i < avatars.length; i++) {
+            html += '<div class="avatar-option focusable" data-avatar="' + avatars[i] + '">' +
+                avatars[i] + '</div>';
+        }
+        dom.avatarGrid.innerHTML = html;
+    }
+
+    // --- Name Pick ---
+    function setupNamePickNav() {
+        dom.chosenAvatar.textContent = chosenAvatar;
+        renderNameGrid();
+        showScreen("name");
+        Navigation.setScreen("screen-name", 4, function (el) {
+            var name = el.getAttribute("data-name");
+            var profile = Profiles.create(name, chosenAvatar);
+            if (profile) {
+                SoundManager.correct();
+                setupTitleNav();
+            }
+        }, function () {
+            setupAvatarPickNav();
+        });
+    }
+
+    function renderNameGrid() {
+        var names = Profiles.NAMES;
+        var html = "";
+        for (var i = 0; i < names.length; i++) {
+            html += '<div class="name-option focusable" data-name="' + escapeAttr(names[i]) + '">' +
+                escapeHtml(names[i]) + '</div>';
+        }
+        dom.nameGrid.innerHTML = html;
+    }
+
+    // ========================================================
+    //  TITLE SCREEN
+    // ========================================================
+
+    function setupTitleNav() {
+        updateTitlePlayer();
+        showScreen("title");
+        Navigation.setScreen("screen-title", 1, function (el) {
+            SoundManager.init();
+            var action = el.getAttribute("data-action");
+            if (action === "play") {
+                startGame();
+            } else if (action === "switch-player") {
+                setupProfileSelectNav();
+            } else if (action === "how-to") {
+                setupHowToNav();
+            }
+        }, function () {
+            exitApp();
+        });
+    }
+
+    function updateTitlePlayer() {
+        var p = Profiles.getActive();
+        if (p) {
+            dom.titlePlayer.innerHTML =
+                '<span class="title-player-avatar">' + p.avatar + '</span>' +
+                '<span class="title-player-name">' + escapeHtml(p.name) + '</span>' +
+                '<span class="title-player-stars">' + p.totalStars + ' \u2B50</span>';
+        } else {
+            dom.titlePlayer.innerHTML = '';
+        }
+    }
+
+    function exitApp() {
+        try {
+            if (window.tizen && tizen.application) {
+                tizen.application.getCurrentApplication().exit();
+            }
+        } catch (e) {}
+    }
+
+    function setupHowToNav() {
+        showScreen("howto");
+        Navigation.setScreen("screen-howto", 1, function (el) {
+            if (el.getAttribute("data-action") === "back") {
+                setupTitleNav();
+            }
+        }, function () {
+            setupTitleNav();
+        });
+    }
+
+    // ========================================================
+    //  GAME BOARD
+    // ========================================================
+
+    function startGame() {
+        buildBoard();
+        setupBoardNav();
+    }
+
     function buildBoard() {
         score = 0;
         answered = 0;
-
-        // Pick 5 random categories from the full pool
         gameCategories = shuffle(CATEGORIES).slice(0, BOARD_COLS);
-
         totalClues = gameCategories.length * 3;
         boardState = [];
-
-        // Pick a random Daily Double position
         dailyDoubleIdx = Math.floor(Math.random() * gameCategories.length);
         dailyDoubleRow = Math.floor(Math.random() * 3);
 
-        // Build state
         for (var c = 0; c < gameCategories.length; c++) {
             boardState[c] = [];
             for (var r = 0; r < 3; r++) {
@@ -111,20 +270,20 @@ var Game = (function () {
 
         renderBoard();
         updateScoreDisplay();
+
+        // Show player avatar on board
+        var p = Profiles.getActive();
+        dom.boardAvatar.textContent = p ? p.avatar : "";
     }
 
     function renderBoard() {
         var html = "";
-
-        // Category headers
         for (var c = 0; c < gameCategories.length; c++) {
             html += '<div class="board-category">' +
                 '<span class="category-icon">' + gameCategories[c].icon + '</span>' +
                 '<span class="category-label">' + gameCategories[c].name + '</span>' +
                 '</div>';
         }
-
-        // Clue cells (rows of stars)
         var starLabels = ["\u2B50", "\u2B50\u2B50", "\u2B50\u2B50\u2B50"];
         for (var r = 0; r < 3; r++) {
             for (var c = 0; c < gameCategories.length; c++) {
@@ -135,7 +294,6 @@ var Game = (function () {
                     '</div>';
             }
         }
-
         dom.board.innerHTML = html;
     }
 
@@ -144,58 +302,11 @@ var Game = (function () {
         dom.progressDisplay.textContent = answered + " / " + totalClues;
     }
 
-    // --- Mark cell as answered in DOM ---
     function markCellAnswered(catIdx, rowIdx) {
         var cell = dom.board.querySelector(
             '.board-cell[data-cat="' + catIdx + '"][data-row="' + rowIdx + '"]'
         );
-        if (cell) {
-            cell.classList.add("answered");
-        }
-    }
-
-    // --- Navigation Handlers ---
-    function setupTitleNav() {
-        showScreen("title");
-        Navigation.setScreen("screen-title", 1, function (el) {
-            SoundManager.init();
-            var action = el.getAttribute("data-action");
-            if (action === "play") {
-                startGame();
-            } else if (action === "how-to") {
-                setupHowToNav();
-            }
-        }, function () {
-            // Back on title exits the app (Tizen certification requirement)
-            exitApp();
-        });
-    }
-
-    function exitApp() {
-        try {
-            if (window.tizen && tizen.application) {
-                tizen.application.getCurrentApplication().exit();
-            }
-        } catch (e) {
-            // Not running on Tizen - ignore
-        }
-    }
-
-    function setupHowToNav() {
-        showScreen("howto");
-        Navigation.setScreen("screen-howto", 1, function (el) {
-            var action = el.getAttribute("data-action");
-            if (action === "back") {
-                setupTitleNav();
-            }
-        }, function () {
-            setupTitleNav();
-        });
-    }
-
-    function startGame() {
-        buildBoard();
-        setupBoardNav();
+        if (cell) cell.classList.add("answered");
     }
 
     function setupBoardNav() {
@@ -210,17 +321,17 @@ var Game = (function () {
         });
     }
 
-    // --- Clue Flow ---
+    // ========================================================
+    //  CLUE FLOW
+    // ========================================================
+
     function selectClue(catIdx, rowIdx) {
         currentCatIdx = catIdx;
         currentRowIdx = rowIdx;
         currentClue = boardState[catIdx][rowIdx].clue;
         var isDd = boardState[catIdx][rowIdx].dailyDouble;
-
         if (isDd) {
-            showDailyDouble(function () {
-                showClue(catIdx, rowIdx, true);
-            });
+            showDailyDouble(function () { showClue(catIdx, rowIdx, true); });
         } else {
             showClue(catIdx, rowIdx, false);
         }
@@ -230,23 +341,16 @@ var Game = (function () {
         isDailyDoubleActive = true;
         Navigation.setEnabled(false);
         SoundManager.dailyDouble();
-
         var overlay = document.createElement("div");
         overlay.className = "daily-double-overlay";
         overlay.innerHTML = '<div class="daily-double-text">DAILY DOUBLE!</div>' +
             '<div class="daily-double-sub">Double the stars!</div>';
         document.body.appendChild(overlay);
-
-        requestAnimationFrame(function () {
-            overlay.classList.add("visible");
-        });
-
+        requestAnimationFrame(function () { overlay.classList.add("visible"); });
         setTimeout(function () {
             overlay.classList.remove("visible");
             setTimeout(function () {
-                if (overlay.parentNode) {
-                    overlay.parentNode.removeChild(overlay);
-                }
+                if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
                 isDailyDoubleActive = false;
                 Navigation.setEnabled(true);
                 callback();
@@ -257,19 +361,14 @@ var Game = (function () {
     function showClue(catIdx, rowIdx, isDd) {
         var stars = rowIdx + 1;
         var cat = gameCategories[catIdx];
-
         dom.clueCategory.textContent = cat.icon + " " + cat.name;
-
         var starStr = "";
         for (var i = 0; i < stars; i++) starStr += "\u2B50";
         if (isDd) starStr += " x2";
         dom.clueStars.textContent = starStr;
-
         dom.clueText.textContent = currentClue.clue;
 
-        // Shuffle answers
         var answers = shuffle([currentClue.answer].concat(currentClue.decoys));
-
         var html = "";
         for (var a = 0; a < answers.length; a++) {
             html += '<div class="answer-btn focusable" data-answer="' +
@@ -278,21 +377,16 @@ var Game = (function () {
         dom.clueAnswers.innerHTML = html;
 
         showScreen("clue");
-
-        // Timer
         dom.timerBar.style.transform = "scaleX(1)";
         dom.timerBar.classList.remove("warning");
         timerRemaining = TIMER_SECONDS * 10;
 
         Navigation.setScreen("screen-clue", 2, function (el) {
-            var chosen = el.getAttribute("data-answer");
-            submitAnswer(chosen, isDd);
+            submitAnswer(el.getAttribute("data-answer"), isDd);
         }, function () {
-            // Back from clue = skip (counts as unanswered, return to board)
             clearInterval(timerInterval);
             submitAnswer(null, isDd);
         });
-
         startTimer(isDd);
     }
 
@@ -302,15 +396,10 @@ var Game = (function () {
             timerRemaining--;
             var pct = timerRemaining / (TIMER_SECONDS * 10);
             dom.timerBar.style.transform = "scaleX(" + Math.max(0, pct) + ")";
-
             if (pct < 0.3 && !dom.timerBar.classList.contains("warning")) {
                 dom.timerBar.classList.add("warning");
             }
-
-            if (timerRemaining === 30) {
-                SoundManager.timerWarn();
-            }
-
+            if (timerRemaining === 30) SoundManager.timerWarn();
             if (timerRemaining <= 0) {
                 clearInterval(timerInterval);
                 submitAnswer(null, isDd);
@@ -321,44 +410,33 @@ var Game = (function () {
     function submitAnswer(chosen, isDd) {
         clearInterval(timerInterval);
         Navigation.setEnabled(false);
-
         var isCorrect = (chosen === currentClue.answer);
         var stars = currentRowIdx + 1;
         if (isDd) stars *= 2;
 
-        // Highlight correct/incorrect answers
         var btns = dom.clueAnswers.querySelectorAll(".answer-btn");
         for (var i = 0; i < btns.length; i++) {
-            var btnAnswer = btns[i].getAttribute("data-answer");
-            if (btnAnswer === currentClue.answer) {
-                btns[i].classList.add("correct");
-            } else if (btnAnswer === chosen) {
-                btns[i].classList.add("incorrect");
-            }
+            var ba = btns[i].getAttribute("data-answer");
+            if (ba === currentClue.answer) btns[i].classList.add("correct");
+            else if (ba === chosen) btns[i].classList.add("incorrect");
         }
 
-        if (isCorrect) {
-            score += stars;
-            SoundManager.correct();
-        } else {
-            SoundManager.incorrect();
-        }
+        if (isCorrect) { score += stars; SoundManager.correct(); }
+        else { SoundManager.incorrect(); }
 
-        // Mark as answered
         boardState[currentCatIdx][currentRowIdx].answered = true;
         answered++;
         markCellAnswered(currentCatIdx, currentRowIdx);
 
-        // Show result after brief delay to see highlighting
-        setTimeout(function () {
-            showResult(isCorrect, stars);
-        }, 1200);
+        setTimeout(function () { showResult(isCorrect, stars); }, 1200);
     }
 
-    function showResult(isCorrect, stars) {
-        // Reset animation state
-        dom.resultContainer.classList.remove("animate-in");
+    // ========================================================
+    //  RESULT & FINAL
+    // ========================================================
 
+    function showResult(isCorrect, stars) {
+        dom.resultContainer.classList.remove("animate-in");
         if (isCorrect) {
             dom.resultIcon.textContent = "\uD83C\uDF89";
             dom.resultMessage.textContent = getCorrectMessage();
@@ -372,30 +450,20 @@ var Game = (function () {
             dom.resultAnswer.textContent = "The answer was: " + currentClue.answer;
             dom.resultScore.textContent = "";
         }
-
         showScreen("result");
         updateScoreDisplay();
-
-        // Double rAF to ensure the browser processes the class removal
-        // before re-adding, so the transition replays reliably on Tizen WebKit
         requestAnimationFrame(function () {
             requestAnimationFrame(function () {
                 dom.resultContainer.classList.add("animate-in");
             });
         });
-
-        // Auto-advance
         setTimeout(function () {
             Navigation.setEnabled(true);
-            if (answered >= totalClues) {
-                showFinalScreen();
-            } else {
-                setupBoardNav();
-            }
+            if (answered >= totalClues) showFinalScreen();
+            else setupBoardNav();
         }, 2500);
     }
 
-    // --- Encouraging messages ---
     var correctMessages = [
         "Great Job!", "Amazing!", "You Got It!", "Super Star!",
         "Wonderful!", "You Rock!", "Brilliant!", "Way To Go!"
@@ -404,28 +472,25 @@ var Game = (function () {
         "Good Try!", "Almost!", "Nice Effort!", "Keep Going!",
         "So Close!", "You'll Get It!", "Don't Give Up!"
     ];
-
     function getCorrectMessage() {
         return correctMessages[Math.floor(Math.random() * correctMessages.length)];
     }
-
     function getIncorrectMessage() {
         return incorrectMessages[Math.floor(Math.random() * incorrectMessages.length)];
     }
 
-    // --- Final Screen ---
     function showFinalScreen() {
+        // Save to profile
+        var updated = Profiles.updateAfterGame(score);
+
         var maxScore = 0;
         for (var r = 0; r < 3; r++) {
             maxScore += (r + 1) * gameCategories.length;
         }
-        // Account for daily double (one clue worth double)
         maxScore += (dailyDoubleRow + 1);
-
         var pct = Math.round((score / maxScore) * 100);
 
         var title, message, starDisplay;
-
         if (pct >= 80) {
             title = "SUPERSTAR!";
             message = "You are a Jeopardy champion! Incredible job!";
@@ -453,16 +518,22 @@ var Game = (function () {
         dom.finalScore.textContent = "You earned " + score + " stars!";
         dom.finalMessage.textContent = message;
 
+        // Show cumulative profile stats
+        if (updated) {
+            dom.finalStats.textContent = updated.avatar + " " + updated.name +
+                "  \u00B7  Total: " + updated.totalStars + " \u2B50  \u00B7  Best: " +
+                updated.bestScore + " \u2B50  \u00B7  Games: " + updated.gamesPlayed;
+        } else {
+            dom.finalStats.textContent = "";
+        }
+
         showScreen("final");
         SoundManager.fanfare();
 
         Navigation.setScreen("screen-final", 1, function (el) {
             var action = el.getAttribute("data-action");
-            if (action === "play-again") {
-                startGame();
-            } else if (action === "main-menu") {
-                setupTitleNav();
-            }
+            if (action === "play-again") startGame();
+            else if (action === "main-menu") setupTitleNav();
         }, function () {
             setupTitleNav();
         });
@@ -473,7 +544,6 @@ var Game = (function () {
         escapeDiv.textContent = str;
         return escapeDiv.innerHTML;
     }
-
     function escapeAttr(str) {
         return str.replace(/&/g, "&amp;").replace(/"/g, "&quot;")
                   .replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
@@ -482,7 +552,13 @@ var Game = (function () {
     // --- Init ---
     function init() {
         cacheDom();
-        setupTitleNav();
+        // If there's an active profile, go straight to title. Otherwise show profile select.
+        var active = Profiles.getActive();
+        if (active) {
+            setupTitleNav();
+        } else {
+            setupProfileSelectNav();
+        }
     }
 
     if (document.readyState === "loading") {
