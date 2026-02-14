@@ -19,6 +19,8 @@ var Game = (function () {
     var dailyDoubleIdx = -1;
     var dailyDoubleRow = -1;
     var isDailyDoubleActive = false;
+    var BOARD_COLS = 5;
+    var gameCategories = [];   // 5 randomly selected from CATEGORIES pool each game
 
     // --- DOM Cache (populated once) ---
     var screens = {};
@@ -82,18 +84,22 @@ var Game = (function () {
     function buildBoard() {
         score = 0;
         answered = 0;
-        totalClues = CATEGORIES.length * 3;
+
+        // Pick 5 random categories from the full pool
+        gameCategories = shuffle(CATEGORIES).slice(0, BOARD_COLS);
+
+        totalClues = gameCategories.length * 3;
         boardState = [];
 
         // Pick a random Daily Double position
-        dailyDoubleIdx = Math.floor(Math.random() * CATEGORIES.length);
+        dailyDoubleIdx = Math.floor(Math.random() * gameCategories.length);
         dailyDoubleRow = Math.floor(Math.random() * 3);
 
         // Build state
-        for (var c = 0; c < CATEGORIES.length; c++) {
+        for (var c = 0; c < gameCategories.length; c++) {
             boardState[c] = [];
             for (var r = 0; r < 3; r++) {
-                var cluePool = CATEGORIES[c].clues[r];
+                var cluePool = gameCategories[c].clues[r];
                 var clue = cluePool[Math.floor(Math.random() * cluePool.length)];
                 boardState[c][r] = {
                     clue: clue,
@@ -111,17 +117,17 @@ var Game = (function () {
         var html = "";
 
         // Category headers
-        for (var c = 0; c < CATEGORIES.length; c++) {
+        for (var c = 0; c < gameCategories.length; c++) {
             html += '<div class="board-category">' +
-                '<span class="category-icon">' + CATEGORIES[c].icon + '</span>' +
-                '<span class="category-label">' + CATEGORIES[c].name + '</span>' +
+                '<span class="category-icon">' + gameCategories[c].icon + '</span>' +
+                '<span class="category-label">' + gameCategories[c].name + '</span>' +
                 '</div>';
         }
 
         // Clue cells (rows of stars)
         var starLabels = ["\u2B50", "\u2B50\u2B50", "\u2B50\u2B50\u2B50"];
         for (var r = 0; r < 3; r++) {
-            for (var c = 0; c < CATEGORIES.length; c++) {
+            for (var c = 0; c < gameCategories.length; c++) {
                 var cls = "board-cell focusable";
                 if (boardState[c][r].answered) cls += " answered";
                 html += '<div class="' + cls + '" data-cat="' + c + '" data-row="' + r + '">' +
@@ -194,7 +200,7 @@ var Game = (function () {
 
     function setupBoardNav() {
         showScreen("board");
-        Navigation.setScreen("screen-board", CATEGORIES.length, function (el) {
+        Navigation.setScreen("screen-board", BOARD_COLS, function (el) {
             var catIdx = parseInt(el.getAttribute("data-cat"), 10);
             var rowIdx = parseInt(el.getAttribute("data-row"), 10);
             if (boardState[catIdx][rowIdx].answered) return;
@@ -250,7 +256,7 @@ var Game = (function () {
 
     function showClue(catIdx, rowIdx, isDd) {
         var stars = rowIdx + 1;
-        var cat = CATEGORIES[catIdx];
+        var cat = gameCategories[catIdx];
 
         dom.clueCategory.textContent = cat.icon + " " + cat.name;
 
@@ -411,7 +417,7 @@ var Game = (function () {
     function showFinalScreen() {
         var maxScore = 0;
         for (var r = 0; r < 3; r++) {
-            maxScore += (r + 1) * CATEGORIES.length;
+            maxScore += (r + 1) * gameCategories.length;
         }
         // Account for daily double (one clue worth double)
         maxScore += (dailyDoubleRow + 1);

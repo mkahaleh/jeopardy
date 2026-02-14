@@ -1,6 +1,7 @@
 /**
  * Jeopardy Kids - Question Database
- * 5 categories x 3 difficulty levels (1-star, 2-star, 3-star)
+ * 9 categories in pool, 5 randomly chosen per game.
+ * 3 difficulty levels (1-star, 2-star, 3-star) per category.
  * Each clue: { clue, answer, decoys: [3 wrong answers] }
  * All content age-appropriate for children 7 and under.
  * Clues are written as statements (Jeopardy style).
@@ -291,6 +292,246 @@ var CATEGORIES = [
                     clue: "A caterpillar turns into this beautiful insect with colorful wings.",
                     answer: "What is a butterfly?",
                     decoys: ["What is a ladybug?", "What is a dragonfly?", "What is a moth?"]
+                }
+            ]
+        ]
+    },
+    {
+        name: "Science",
+        icon: "\uD83D\uDD2C",
+        clues: [
+            // 1-star (easy)
+            [
+                {
+                    clue: "This falls from the sky when clouds get too heavy with water.",
+                    answer: "What is rain?",
+                    decoys: ["What is snow?", "What is wind?", "What is sunshine?"]
+                },
+                {
+                    clue: "Plants need water, sunlight, and soil to do this.",
+                    answer: "What is grow?",
+                    decoys: ["What is sleep?", "What is sing?", "What is fly?"]
+                },
+                {
+                    clue: "You can see your own face when you look into this shiny surface.",
+                    answer: "What is a mirror?",
+                    decoys: ["What is a window?", "What is a picture?", "What is a screen?"]
+                }
+            ],
+            // 2-star (medium)
+            [
+                {
+                    clue: "This part of a plant grows underground and drinks up water.",
+                    answer: "What are roots?",
+                    decoys: ["What are leaves?", "What are petals?", "What are seeds?"]
+                },
+                {
+                    clue: "A baby frog that lives in water and has a tail is called this.",
+                    answer: "What is a tadpole?",
+                    decoys: ["What is a guppy?", "What is a minnow?", "What is a shrimp?"]
+                },
+                {
+                    clue: "When you push a ball, it moves because of this.",
+                    answer: "What is force?",
+                    decoys: ["What is magic?", "What is air?", "What is light?"]
+                }
+            ],
+            // 3-star (harder)
+            [
+                {
+                    clue: "Earth spins around once every day, giving us daytime and this.",
+                    answer: "What is nighttime?",
+                    decoys: ["What is winter?", "What is a rainbow?", "What is a storm?"]
+                },
+                {
+                    clue: "A magnet can pull things made of this metal toward it.",
+                    answer: "What is iron?",
+                    decoys: ["What is wood?", "What is plastic?", "What is glass?"]
+                },
+                {
+                    clue: "The three states of water are liquid, ice, and this floaty form.",
+                    answer: "What is steam?",
+                    decoys: ["What is fog?", "What is smoke?", "What is dust?"]
+                }
+            ]
+        ]
+    },
+    {
+        name: "Math",
+        icon: "\u2795",
+        clues: [
+            // 1-star (easy)
+            [
+                {
+                    clue: "1 plus 1 equals this number.",
+                    answer: "What is 2?",
+                    decoys: ["What is 3?", "What is 1?", "What is 11?"]
+                },
+                {
+                    clue: "This shape has three sides and three corners.",
+                    answer: "What is a triangle?",
+                    decoys: ["What is a square?", "What is a circle?", "What is a star?"]
+                },
+                {
+                    clue: "If you have 4 cookies and eat 1, you have this many left.",
+                    answer: "What is 3?",
+                    decoys: ["What is 5?", "What is 4?", "What is 2?"]
+                }
+            ],
+            // 2-star (medium)
+            [
+                {
+                    clue: "3 plus 4 equals this number.",
+                    answer: "What is 7?",
+                    decoys: ["What is 6?", "What is 8?", "What is 34?"]
+                },
+                {
+                    clue: "This coin is worth 5 cents.",
+                    answer: "What is a nickel?",
+                    decoys: ["What is a dime?", "What is a penny?", "What is a quarter?"]
+                },
+                {
+                    clue: "If you share 6 stickers equally with a friend, you each get this many.",
+                    answer: "What is 3?",
+                    decoys: ["What is 2?", "What is 4?", "What is 6?"]
+                }
+            ],
+            // 3-star (harder)
+            [
+                {
+                    clue: "5 plus 5 plus 5 equals this number.",
+                    answer: "What is 15?",
+                    decoys: ["What is 10?", "What is 20?", "What is 12?"]
+                },
+                {
+                    clue: "This is half of 10.",
+                    answer: "What is 5?",
+                    decoys: ["What is 4?", "What is 6?", "What is 2?"]
+                },
+                {
+                    clue: "If a toy costs 10 cents and you pay with a quarter, your change is this many cents.",
+                    answer: "What is 15?",
+                    decoys: ["What is 10?", "What is 5?", "What is 20?"]
+                }
+            ]
+        ]
+    },
+    {
+        name: "Geography",
+        icon: "\uD83C\uDF0D",
+        clues: [
+            // 1-star (easy)
+            [
+                {
+                    clue: "The big blue areas on a map or globe are filled with this.",
+                    answer: "What is water?",
+                    decoys: ["What is sky?", "What is sand?", "What is paint?"]
+                },
+                {
+                    clue: "A very tall piece of land with snow on top is called this.",
+                    answer: "What is a mountain?",
+                    decoys: ["What is a hill?", "What is a building?", "What is a cloud?"]
+                },
+                {
+                    clue: "This sandy, hot, and dry place has very little rain and sometimes camels.",
+                    answer: "What is a desert?",
+                    decoys: ["What is a beach?", "What is a park?", "What is a farm?"]
+                }
+            ],
+            // 2-star (medium)
+            [
+                {
+                    clue: "There are this many continents on Earth.",
+                    answer: "What is seven?",
+                    decoys: ["What is five?", "What is six?", "What is four?"]
+                },
+                {
+                    clue: "The biggest ocean on Earth has this peaceful-sounding name.",
+                    answer: "What is the Pacific?",
+                    decoys: ["What is the Atlantic?", "What is the Arctic?", "What is the Indian?"]
+                },
+                {
+                    clue: "This frozen continent at the bottom of the Earth is home to penguins.",
+                    answer: "What is Antarctica?",
+                    decoys: ["What is the Arctic?", "What is Alaska?", "What is Iceland?"]
+                }
+            ],
+            // 3-star (harder)
+            [
+                {
+                    clue: "This very long wall in China was built to keep people safe a long time ago.",
+                    answer: "What is the Great Wall?",
+                    decoys: ["What is a castle?", "What is a fence?", "What is a bridge?"]
+                },
+                {
+                    clue: "This big river in Africa has the same name as a country and is the longest in the world.",
+                    answer: "What is the Nile?",
+                    decoys: ["What is the Amazon?", "What is the Mississippi?", "What is the Congo?"]
+                },
+                {
+                    clue: "This island country shaped like a boot is famous for pizza and pasta.",
+                    answer: "What is Italy?",
+                    decoys: ["What is France?", "What is Spain?", "What is Greece?"]
+                }
+            ]
+        ]
+    },
+    {
+        name: "History",
+        icon: "\uD83C\uDFF0",
+        clues: [
+            // 1-star (easy)
+            [
+                {
+                    clue: "These giant reptiles lived on Earth long before people but are gone now.",
+                    answer: "What are dinosaurs?",
+                    decoys: ["What are dragons?", "What are crocodiles?", "What are lizards?"]
+                },
+                {
+                    clue: "People who sailed the seas long ago looking for treasure were called this.",
+                    answer: "What are pirates?",
+                    decoys: ["What are cowboys?", "What are knights?", "What are ninjas?"]
+                },
+                {
+                    clue: "Kings and queens lived in big stone buildings called this.",
+                    answer: "What are castles?",
+                    decoys: ["What are houses?", "What are schools?", "What are towers?"]
+                }
+            ],
+            // 2-star (medium)
+            [
+                {
+                    clue: "The ancient Egyptians built these giant triangle-shaped buildings out of stone.",
+                    answer: "What are pyramids?",
+                    decoys: ["What are castles?", "What are temples?", "What are bridges?"]
+                },
+                {
+                    clue: "A person in armor who fought for a king was called this.",
+                    answer: "What is a knight?",
+                    decoys: ["What is a soldier?", "What is a prince?", "What is a wizard?"]
+                },
+                {
+                    clue: "Before cars were invented, people rode on the back of this animal to travel.",
+                    answer: "What is a horse?",
+                    decoys: ["What is a donkey?", "What is an elephant?", "What is a camel?"]
+                }
+            ],
+            // 3-star (harder)
+            [
+                {
+                    clue: "This explorer sailed across the ocean and reached America in 1492.",
+                    answer: "Who is Columbus?",
+                    decoys: ["Who is Magellan?", "Who is Marco Polo?", "Who is Captain Cook?"]
+                },
+                {
+                    clue: "The first person to walk on the Moon had this famous last name.",
+                    answer: "Who is Armstrong?",
+                    decoys: ["Who is Aldrin?", "Who is Glenn?", "Who is Shepard?"]
+                },
+                {
+                    clue: "This famous American president wore a tall black hat and helped free enslaved people.",
+                    answer: "Who is Lincoln?",
+                    decoys: ["Who is Washington?", "Who is Jefferson?", "Who is Roosevelt?"]
                 }
             ]
         ]
